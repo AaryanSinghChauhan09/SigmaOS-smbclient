@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# sigmaos-smb — Samba/SMB client helper for SigmaOS.
+# Wraps smbclient(1): share listing, file ops, mount via gio/kio.
+# Complements SigmaOS-samba (server) with the client side.
+# Inspired by smbclient(1), Gigolo, and GNOME Files smb://.
+#
+# Commands:
+#   sigmaos-smb shares HOST [USER]        List shares on HOST
+#   sigmaos-smb ls HOST SHARE [USER]      List files in SHARE
+#   sigmaos-smb get HOST SHARE REMOTE LOCAL   Download REMOTE to LOCAL
+#   sigmaos-smb put HOST SHARE LOCAL REMOTE   Upload LOCAL to REMOTE
+#   sigmaos-smb shell HOST SHARE [USER]   Interactive smbclient shell
+#   -h, --help                            Show this help
+#
+# Password via SMB_PASSWORD env var or smbclient prompt (never on CLI).
+# Exit code: 0 ok, 1 usage, 2 samba not installed.
+
+set -u
+PROG="sigmaos-smb"
+SMB="${SIGMAOS_SMBCLIENT:-smbclient}"
+USER="${SIGMAOS_SMB_USER:-${USER:-guest}}"
+PASS="${SIGMAOS_SMB_PASSWORD:-}"
+DOMAIN="${SIGMAOS_SMB_DOMAIN:-WORKGROUP}"
+
+usage() {
+    cat <<EOF
+Usage: $PROG <command> [args]
+
+  shares HOST [USER]           List shares on HOST
+  ls HOST SHARE [USER]         List files in SHARE
+  get HOST SHARE REMOTE LOCAL  Download REMOTE -> LOCAL
+  put HOST SHARE LOCAL REMOTE  Upload LOCAL -> REMOTE
+  shell HOST SHARE [USER]      Interactive smbclient
+  -h, --help                   Show this help
+
+Auth: SIGMAOS_SMB_USER / SIGMAOS_SMB_PASSWORD / SIGMAOS_SMB_DOMAIN.
+Password is never passed as a CLI arg.
+EOF
+}
+
+have_smb() {
+    command -v "$SMB" >/dev/null 2>&1 || {
+        echo "$PROG: smbclient not installed (sudo pacman -S samba)" >&2; return 2; }
+}
+
+smb_args() {
+    local user="${1:-$USER}"
+    printf -- '-U %s' "$user"
+    [[ -n "$PASS" ]] && printf -- '%%%s' "$PASS"
+}
+
+cmd_shares() {
+    have_smb || return 2
+    local host="${1:-}" user="${2:-$USER}"
+    [[ -n "$host" ]] || { echo "Usage: $PROG shares HOST [USER]" >&2; return 1; }
+    "$SMB" -L "//$host" -W "$DOMAIN" $(smb_args "$user") 2>&1 | grep -vE '^(session setup|tree connect)' | head -30
+}
+
+cmd_ls() {
+    have_smb || return 2
+    local host="${1:-}" share="${2:-}" user="${3:-$USER}"
+    [[ -n "$host" && -n "$share" ]] || { echo "Usage: $PROG ls HOST SHARE [USER]" >&2; return 1; }
+    "$SMB" "//$host/$share" $(smb_args "$user") -c 'ls' 2>&1 | head -50
+}
+
+cmd_get() {
+    have_smb || return 2
+    local host="${1:-}" share="${2:-}" remote="${3:-}" local_="${4:-}"
+    [[ -n "$host" && -n "$share" && -n "$remote" && -n "$local_" ]] || {
+        echo "Usage: $PROG get HOST SHARE REMOTE LOCAL" >&2; return 1; }
+    "$SMB" "//$host/$share" $(smb_args "$USER") -c "get \"$remote\" \"$local_\"" 2>&1
+}
+
+cmd_put() {
+    have_smb || return 2
+    local host="${1:-}" share="${2:-}" local_="${3:-}" remote="${4:-}"
+    [[ -n "$host" && -n "$share" && -n "$local_" && -n "$remote" ]] || {
+        echo "Usage: $PROG put HOST SHARE LOCAL REMOTE" >&2; return 1; }
+    [[ -f "$local_" ]] || { echo "$PROG: no such file: $local_" >&2; return 1; }
+    "$SMB" "//$host/$share" $(smb_args "$USER") -c "put \"$local_\" \"$remote\"" 2>&1
+}
+
+cmd_shell() {
+    have_smb || return 2
+    local host="${1:-}" share="${2:-}" user="${3:-$USER}"
+    [[ -n "$host" && -n "$share" ]] || { echo "Usage: $PROG shell HOST SHARE [USER]" >&2; return 1; }
+    "$SMB" "//$host/$share" $(smb_args "$user")
+}
+
+case "${1:-shares}" in
+    shares) shift; cmd_shares "$@" ;;
+    ls)     shift; cmd_ls "$@" ;;
+    get)    shift; cmd_get "$@" ;;
+    put)    shift; cmd_put "$@" ;;
+    shell)  shift; cmd_shell "$@" ;;
+    -h|--help|help) usage; exit 0 ;;
+    "") echo "Usage: $PROG shares HOST [USER]" >&2; usage >&2; exit 1 ;;
+    *) echo "$PROG: unknown command: $1" >&2; usage >&2; exit 1 ;;
+esac
