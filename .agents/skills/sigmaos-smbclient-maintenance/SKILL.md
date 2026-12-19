@@ -1,6 +1,6 @@
 ---
 name: sigmaos-smbclient-maintenance
-description: Maintain SigmaOS-smbclient (sigmaos): SMB client helper — shares/ls/get/put/shell via smbclient.
+description: "Maintain SigmaOS-smbclient (sigmaos): SMB client helper — shares/ls/get/put/shell via smbclient."
 ---
 
 # SigmaOS-smbclient Maintenance & Parity Skill
