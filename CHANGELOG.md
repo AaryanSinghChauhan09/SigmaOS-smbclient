@@ -1,12 +1,11 @@
 # Changelog
 
-All notable changes to `SigmaOS-smbclient` are documented in this file.
-
-The format is based on Keep a Changelog, and this project adheres to
-Semantic Versioning for its component contract.
-
-## [Unreleased]
+## Unreleased
 
 ### Added
 
-- Initial SigmaOS component implementation: SMB client helper — shares/ls/get/put/shell via smbclient.
+- initial smbclient component (2026-12-06, `88e5506`)
+
+### Changed
+
+- tools-sigmaos.sh: replace stub with working interconnect tool (2026-12-08, `6035d77`)
