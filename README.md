@@ -2,7 +2,7 @@
 
 - **Description:** SMB client helper — shares/ls/get/put/shell via smbclient.
 - **Kind:** system_tool
-- **Language:** Shell · **Maturity:** Stable
+- **Language:** shell · **Maturity:** Stable
 - **Implementation:** shell tool(s): `sigmaos-smb`
 - **Tests:** `tests/` present
 - **Provides:** `networking`
