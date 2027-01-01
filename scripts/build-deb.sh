@@ -71,7 +71,7 @@ Maintainer: SigmaOS Contributors <sigmaos@users.noreply.github.com>
 Section: utils
 Priority: optional
 Description: SMB client helper — shares/ls/get/put/shell
- SMB client helper — shares/ls/get/put/shell
+ SigmaOS component: SMB client helper — shares/ls/get/put/shell
 CTL
 
 PKG_DESC="$(sed -n 's/^Description: //p' "${STAGE}/DEBIAN/control" | head -1)"
