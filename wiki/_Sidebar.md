@@ -1,6 +1,7 @@
 ## SigmaOS-smbclient
 
 - [Home](Home.md)
+- [Development-Plan](Development-Plan.md) — SigmaOS-smbclient — Development Plan
 - [smbclient_Wiki](smbclient_Wiki.md) — SigmaOS-smbclient Component Wiki
 
 ## Fleet
